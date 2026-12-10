@@ -1,0 +1,2025 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COE 526 · Interactive Backpropagation &amp; Privacy Slides</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --bg-grid: rgba(15, 36, 56, 0.045);
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --surface-elev: rgba(255, 255, 255, 0.92);
+    --ink: #0f172a;
+    --muted: #526075;
+    --border: #dbe3ee;
+    --border-strong: #c2cfe0;
+
+    /* Semantic signals */
+    --brand: #057a55;
+    --brand-soft: rgba(5, 122, 85, 0.11);
+    --forward: #0284c7;
+    --forward-soft: rgba(2, 132, 199, 0.12);
+    --backward: #ea580c;
+    --backward-soft: rgba(234, 88, 12, 0.12);
+    --update: #7c3aed;
+    --update-soft: rgba(124, 58, 237, 0.12);
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.12);
+
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.08);
+    --shadow-glow-fwd: 0 0 0 4px rgba(2, 132, 199, 0.18);
+    --shadow-glow-bwd: 0 0 0 4px rgba(234, 88, 12, 0.18);
+    --shadow-glow-upd: 0 0 0 4px rgba(124, 58, 237, 0.18);
+
+    --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, ui-monospace, monospace;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --scale: 1;
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #080d18;
+    --bg-grid: rgba(148, 163, 184, 0.06);
+    --surface: #111827;
+    --surface-2: #0d1424;
+    --surface-elev: rgba(17, 24, 39, 0.88);
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #1e293b;
+    --border-strong: #334155;
+
+    --brand: #10b981;
+    --brand-soft: rgba(16, 185, 129, 0.16);
+    --forward: #38bdf8;
+    --forward-soft: rgba(56, 189, 248, 0.15);
+    --backward: #fb923c;
+    --backward-soft: rgba(251, 146, 60, 0.16);
+    --update: #a78bfa;
+    --update-soft: rgba(167, 139, 250, 0.16);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.16);
+
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 18px 44px rgba(0, 0, 0, 0.48);
+    --shadow-glow-fwd: 0 0 0 4px rgba(56, 189, 248, 0.22);
+    --shadow-glow-bwd: 0 0 0 4px rgba(251, 146, 60, 0.22);
+    --shadow-glow-upd: 0 0 0 4px rgba(167, 139, 250, 0.22);
+  }
+
+  :root.presentation {
+    --scale: 1.12;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html {
+    font-size: calc(16px * var(--scale));
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(circle at 12% 0%, var(--brand-soft), transparent 42%),
+      radial-gradient(circle at 88% 8%, var(--forward-soft), transparent 36%),
+      linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    padding-bottom: 40px;
+  }
+
+  .tabular { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+
+  /* Header */
+  .topbar {
+    position: relative;
+    z-index: 30;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: var(--surface-elev);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .topbar-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 10px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 0.92rem;
+    letter-spacing: -0.02em;
+    color: #fff;
+    background: linear-gradient(135deg, var(--brand), var(--forward));
+    box-shadow: 0 6px 16px var(--brand-soft);
+    flex: none;
+  }
+
+  .brand-title {
+    font-size: 1.04rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .brand-sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  /* Navigation Tabs */
+  .slide-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+
+  .slide-tab {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.81rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 120ms ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .slide-tab:hover { color: var(--ink); }
+  .slide-tab.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-sm), 0 0 0 1px var(--border);
+  }
+  .slide-tab .tab-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    font-size: 0.73rem;
+    font-weight: 700;
+    background: var(--border);
+    color: var(--ink);
+  }
+  .slide-tab.active .tab-num {
+    background: var(--brand);
+    color: #fff;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Buttons */
+  .btn {
+    appearance: none;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 8px 14px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: transform 110ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    user-select: none;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--brand);
+    background: var(--surface-2);
+  }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .btn-primary {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    background: var(--brand);
+  }
+
+  .btn-play {
+    background: linear-gradient(135deg, var(--forward), var(--update));
+    border-color: transparent;
+    color: #fff;
+  }
+  .btn-play.is-playing {
+    background: linear-gradient(135deg, var(--backward), var(--danger));
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    color: var(--ink);
+    background: var(--surface-2);
+  }
+
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 8px; }
+  .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 10px; }
+
+  /* Main Container */
+  .shell {
+    max-width: 1280px;
+    margin: 22px auto 0;
+    padding: 0 22px;
+  }
+
+  /* Slide Header Card */
+  .hero-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 22px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .hero-left h1 {
+    margin: 0 0 4px;
+    font-size: 1.42rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .hero-left p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .formula-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .formula-pill {
+    padding: 8px 14px;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 0.94rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .formula-pill.fwd { border-left: 3px solid var(--forward); }
+  .formula-pill.bwd { border-left: 3px solid var(--backward); }
+  .formula-pill.upd { border-left: 3px solid var(--update); }
+
+  /* Phase Progress Track */
+  .phase-track {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .phase-pill {
+    padding: 9px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.82rem;
+    font-weight: 650;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 180ms ease;
+  }
+  .phase-pill:hover { border-color: var(--border-strong); color: var(--ink); }
+  .phase-dot {
+    width: 10px; height: 10px; border-radius: 999px; background: var(--border-strong); flex: none;
+  }
+  .phase-pill[data-active="true"] { color: var(--ink); box-shadow: var(--shadow-sm); }
+  .phase-pill[data-phase="setup"][data-active="true"] { border-color: var(--brand); background: var(--brand-soft); }
+  .phase-pill[data-phase="setup"][data-active="true"] .phase-dot { background: var(--brand); }
+  .phase-pill[data-phase="forward"][data-active="true"] { border-color: var(--forward); background: var(--forward-soft); }
+  .phase-pill[data-phase="forward"][data-active="true"] .phase-dot { background: var(--forward); }
+  .phase-pill[data-phase="backward"][data-active="true"] { border-color: var(--backward); background: var(--backward-soft); }
+  .phase-pill[data-phase="backward"][data-active="true"] .phase-dot { background: var(--backward); }
+  .phase-pill[data-phase="update"][data-active="true"] { border-color: var(--update); background: var(--update-soft); }
+  .phase-pill[data-phase="update"][data-active="true"] .phase-dot { background: var(--update); }
+
+  /* Grid Cards */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: stretch;
+  }
+
+  .grid-2-eq {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .card-title {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .badge-brand { background: var(--brand-soft); color: var(--brand); }
+  .badge-fwd { background: var(--forward-soft); color: var(--forward); }
+  .badge-bwd { background: var(--backward-soft); color: var(--backward); }
+  .badge-upd { background: var(--update-soft); color: var(--update); }
+  .badge-danger { background: var(--danger-soft); color: var(--danger); }
+
+  /* SVG Stage */
+  .svg-wrap {
+    width: 100%;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 10px;
+    position: relative;
+  }
+
+  .svg-wrap svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* Computation Graph SVG styling */
+  .cg-node { cursor: pointer; transition: transform 140ms ease; }
+  .cg-node:hover circle { stroke-width: 2.6; }
+  .cg-node circle {
+    fill: var(--surface);
+    stroke: var(--border-strong);
+    stroke-width: 1.8;
+    transition: fill 200ms ease, stroke 200ms ease, stroke-width 200ms ease, filter 200ms ease;
+  }
+  .cg-node.phase-setup circle { stroke: var(--brand); fill: var(--brand-soft); stroke-width: 2.8; }
+  .cg-node.phase-forward circle { stroke: var(--forward); fill: var(--forward-soft); stroke-width: 2.8; }
+  .cg-node.phase-backward circle { stroke: var(--backward); fill: var(--backward-soft); stroke-width: 2.8; }
+  .cg-node.phase-update circle { stroke: var(--update); fill: var(--update-soft); stroke-width: 2.8; }
+
+  .cg-edge {
+    fill: none;
+    stroke: var(--border-strong);
+    stroke-width: 2;
+    transition: stroke 200ms ease, stroke-width 200ms ease;
+  }
+  .cg-edge.is-fwd {
+    stroke: var(--forward);
+    stroke-width: 3;
+    stroke-dasharray: 8 5;
+    animation: flowForward 0.9s linear infinite;
+  }
+  .cg-edge.is-bwd {
+    stroke: var(--backward);
+    stroke-width: 3;
+    stroke-dasharray: 8 5;
+    animation: flowForward 0.9s linear infinite;
+  }
+  .cg-edge.is-upd {
+    stroke: var(--update);
+    stroke-width: 3;
+  }
+
+  @keyframes flowForward {
+    from { stroke-dashoffset: 26; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .cg-label {
+    fill: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--font-sans);
+  }
+  .cg-val {
+    fill: var(--ink);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+  }
+  .cg-param-pill { cursor: pointer; }
+  .cg-param-pill rect {
+    fill: var(--surface);
+    stroke: var(--border-strong);
+    stroke-width: 1.2;
+    transition: all 160ms ease;
+  }
+  .cg-param-pill:hover rect { stroke: var(--brand); }
+  .cg-param-pill.is-active rect {
+    fill: var(--update-soft);
+    stroke: var(--update);
+    stroke-width: 2;
+  }
+  .cg-param-pill.is-bwd rect {
+    fill: var(--backward-soft);
+    stroke: var(--backward);
+    stroke-width: 2;
+  }
+  .cg-param-pill text {
+    fill: var(--ink);
+    font-size: 11.5px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+  }
+  .cg-grad-tag {
+    fill: var(--backward);
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+  }
+
+  /* Stage Callout */
+  .stage-box {
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--brand);
+    transition: border-color 200ms ease;
+  }
+  .stage-box[data-phase="forward"] { border-left-color: var(--forward); }
+  .stage-box[data-phase="backward"] { border-left-color: var(--backward); }
+  .stage-box[data-phase="update"] { border-left-color: var(--update); }
+
+  .stage-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .stage-title {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+    font-weight: 750;
+  }
+
+  .eq-display {
+    min-height: 56px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    font-size: 1.06rem;
+    overflow-x: auto;
+  }
+
+  .stage-note {
+    margin: 8px 0 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  /* Controls Bar */
+  .transport {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+
+  .transport-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .step-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 220px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--brand);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  /* Parameter Workbench */
+  .param-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+
+  .param-ctrl {
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .param-ctrl-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.82rem;
+    font-weight: 650;
+  }
+
+  .param-val {
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--brand);
+  }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Chain Rule Factor Dominoes */
+  .chain-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+
+  .factor-btn {
+    appearance: none;
+    font: inherit;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 78px;
+    transition: all 150ms ease;
+  }
+  .factor-btn:hover { border-color: var(--backward); transform: translateY(-1px); }
+  .factor-btn[aria-pressed="true"] {
+    border-color: var(--backward);
+    background: var(--backward-soft);
+    box-shadow: var(--shadow-glow-bwd);
+  }
+  .factor-val {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--backward);
+  }
+
+  /* Update 4-Grid */
+  .upd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .upd-chip {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 0.86rem;
+  }
+
+  /* KPI Strip */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+  }
+
+  .kpi {
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .kpi-lbl { font-size: 0.76rem; color: var(--muted); font-weight: 650; letter-spacing: 0.01em; }
+  .kpi-num { font-size: 1.06rem; font-weight: 800; font-family: var(--font-mono); margin-top: 2px; }
+
+  /* Quiz / Knowledge Check */
+  .quiz-box {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+
+  .quiz-card {
+    padding: 14px;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .quiz-card h4 { margin: 0; font-size: 0.9rem; font-weight: 700; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 6px; }
+  .quiz-opt {
+    text-align: left;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 140ms ease;
+  }
+  .quiz-opt:hover { border-color: var(--brand); }
+  .quiz-opt.is-right { border-color: var(--brand); background: var(--brand-soft); font-weight: 650; }
+  .quiz-opt.is-wrong { border-color: var(--danger); background: var(--danger-soft); }
+  .quiz-fb { font-size: 0.79rem; color: var(--muted); min-height: 18px; }
+
+  /* MathML polish */
+  math { font-size: 1.06em; font-family: "Cambria Math", "Latin Modern Math", "STIX Two Math", serif; }
+
+  .hint-bar {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 0.79rem;
+    color: var(--muted);
+  }
+  kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--ink);
+  }
+
+  @media (max-width: 960px) {
+    .grid-2, .grid-2-eq { grid-template-columns: 1fr; }
+    .phase-track { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .upd-grid { grid-template-columns: 1fr; }
+    .topbar-inner { padding: 10px 14px; }
+    .shell { padding: 0 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cg-edge.is-fwd, .cg-edge.is-bwd { animation: none; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-badge">526</div>
+      <div>
+        <div class="brand-title">Backpropagation &amp; Weight Updates</div>
+        <div class="brand-sub">COE 526 · Lecture 11 Interactive Slides (Forward, Chain Rule &amp; Privacy Bridge)</div>
+      </div>
+    </div>
+
+    <nav class="slide-tabs" role="tablist" aria-label="Interactive lecture slides">
+      <button class="slide-tab active" role="tab" id="tab-scalar" aria-controls="panel-scalar" aria-selected="true" data-tab="scalar">
+        <span class="tab-num">1</span> Single Weight &amp; Loss
+      </button>
+      <button class="slide-tab" role="tab" id="tab-nn" aria-controls="panel-nn" aria-selected="false" data-tab="nn">
+        <span class="tab-num">2</span> 2-Layer Network &amp; Chain Rule
+      </button>
+      <button class="slide-tab" role="tab" id="tab-priv" aria-controls="panel-priv" aria-selected="false" data-tab="priv">
+        <span class="tab-num">3</span> Gradient Leakage &amp; DP-SGD
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button class="btn btn-sm btn-ghost" id="btn-present" title="Toggle large projection typography (P)">Projection</button>
+      <button class="btn btn-sm btn-ghost" id="btn-theme" title="Toggle Light / Dark theme (T)">🌙 Dark</button>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+
+  <!-- ======================= SLIDE 1: SCALAR LINEAR ======================= -->
+  <section id="panel-scalar" role="tabpanel" aria-labelledby="tab-scalar">
+    <div class="hero-bar">
+      <div class="hero-left">
+        <h1>Backpropagation (1): Single Weight, Gradient &amp; Parabola Descent</h1>
+        <p>Step through forward prediction, chain-rule derivative, tangent slope on the loss curve, and weight update. Click any node or edge to jump.</p>
+      </div>
+      <div class="formula-strip">
+        <div class="formula-pill fwd">
+          <math><mover><mi>y</mi><mo>^</mo></mover><mo>=</mo><mi>w</mi><mi>x</mi></math>
+        </div>
+        <div class="formula-pill">
+          <math><mi>ℓ</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mrow><mo>(</mo><mover><mi>y</mi><mo>^</mo></mover><mo>−</mo><mi>y</mi><mo>)</mo></mrow><mn>2</mn></msup></math>
+        </div>
+        <div class="formula-pill bwd">
+          <math><mfrac><mrow><mo>∂</mo><mi>ℓ</mi></mrow><mrow><mo>∂</mo><mi>w</mi></mrow></mfrac><mo>=</mo><mrow><mo>(</mo><mi>w</mi><mi>x</mi><mo>−</mo><mi>y</mi><mo>)</mo></mrow><mi>x</mi></math>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase-track" id="s1-phases">
+      <button class="phase-pill" data-phase="setup" data-jump-s1="0" type="button"><span class="phase-dot"></span>1. Setup Values</button>
+      <button class="phase-pill" data-phase="forward" data-jump-s1="1" type="button"><span class="phase-dot"></span>2. Forward Pass</button>
+      <button class="phase-pill" data-phase="backward" data-jump-s1="4" type="button"><span class="phase-dot"></span>3. Backward Pass (Chain Rule)</button>
+      <button class="phase-pill" data-phase="update" data-jump-s1="7" type="button"><span class="phase-dot"></span>4. Update &amp; Verify Loss</button>
+    </div>
+
+    <div class="grid-2">
+      <!-- Left Column: Computation Graph + Stage Math -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Live Computation Graph</h2>
+          <span class="badge badge-brand tabular" id="s1-iter-badge">Update 1 / 8</span>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="s1-graph" viewBox="0 0 640 185" role="img" aria-label="Scalar computation graph"></svg>
+        </div>
+
+        <div class="stage-box" id="s1-stage-box" data-phase="setup">
+          <div class="stage-meta">
+            <span class="badge badge-brand" id="s1-phase-badge">Setup</span>
+            <span class="tabular" id="s1-step-counter" style="font-size:0.82rem;color:var(--muted)">Step 1 / 10</span>
+          </div>
+          <h3 class="stage-title" id="s1-step-title"></h3>
+          <div class="eq-display tabular" id="s1-eq"></div>
+          <p class="stage-note" id="s1-detail"></p>
+        </div>
+
+        <div class="transport">
+          <div class="transport-left">
+            <button class="btn" id="s1-prev" type="button">← Prev</button>
+            <button class="btn btn-primary" id="s1-next" type="button">Next →</button>
+            <button class="btn btn-play" id="s1-play" type="button">▶ Play</button>
+            <button class="btn btn-ghost" id="s1-reset-step" type="button">Restart</button>
+          </div>
+          <div class="step-slider-row">
+            <input id="s1-range" type="range" min="0" max="9" step="1" value="0" aria-label="Step slider">
+            <span class="tabular" id="s1-range-out" style="font-size:0.82rem;min-width:48px;text-align:right">1/10</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Interactive Loss Landscape Parabola -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Loss Parabola <math style="font-weight:500"><mi>ℓ</mi><mo>(</mo><mi>w</mi><mo>)</mo></math> &amp; Tangent Slope</h2>
+          <span class="badge badge-bwd tabular" id="s1-slope-badge">slope = −2.00</span>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="s1-landscape" viewBox="0 0 500 250" role="img" aria-label="Quadratic loss curve with tangent line"></svg>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi"><div class="kpi-lbl">Current w</div><div class="kpi-num" id="s1-kpi-w">0.0000</div></div>
+          <div class="kpi"><div class="kpi-lbl">Target w* = y/x</div><div class="kpi-num" style="color:var(--brand)" id="s1-kpi-wstar">0.5000</div></div>
+          <div class="kpi"><div class="kpi-lbl">Loss ℓ(w)</div><div class="kpi-num" style="color:var(--backward)" id="s1-kpi-loss">0.5000</div></div>
+          <div class="kpi"><div class="kpi-lbl">Step Size −η·g</div><div class="kpi-num" style="color:var(--update)" id="s1-kpi-step">+0.2000</div></div>
+        </div>
+
+        <div class="presets">
+          <button class="btn btn-sm btn-ghost" data-s1-preset="lecture">Slide 19 Default (η=0.1)</button>
+          <button class="btn btn-sm btn-ghost" data-s1-preset="slow">Slow (η=0.03)</button>
+          <button class="btn btn-sm btn-ghost" data-s1-preset="osc">Oscillating (η=0.42)</button>
+          <button class="btn btn-sm btn-ghost" data-s1-preset="div">Diverging (η=0.53)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Row: Parameters + Convergence Plot -->
+    <div class="grid-2" style="margin-top:18px;">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Loss Across Weight Updates</h2>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" id="s1-run-one" type="button">+1 Complete Update</button>
+            <button class="btn btn-sm btn-ghost" id="s1-run-all" type="button">Run All 8</button>
+          </div>
+        </div>
+        <div class="svg-wrap">
+          <svg id="s1-loss-curve" viewBox="0 0 640 205" role="img" aria-label="Loss history over updates"></svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">What-If Parameters</h2>
+          <button class="btn btn-sm btn-ghost" id="s1-defaults" type="button">Reset Defaults</button>
+        </div>
+        <div class="param-grid">
+          <label class="param-ctrl">
+            <div class="param-ctrl-top"><span>Input x</span><span class="param-val" id="s1-val-x">2.0</span></div>
+            <input id="s1-in-x" type="range" min="-3" max="3" step="0.5" value="2">
+          </label>
+          <label class="param-ctrl">
+            <div class="param-ctrl-top"><span>Target y</span><span class="param-val" id="s1-val-y">1.0</span></div>
+            <input id="s1-in-y" type="range" min="-2" max="3" step="0.5" value="1">
+          </label>
+          <label class="param-ctrl">
+            <div class="param-ctrl-top"><span>Initial w₀</span><span class="param-val" id="s1-val-w0">0.0</span></div>
+            <input id="s1-in-w0" type="range" min="-1" max="1.5" step="0.1" value="0">
+          </label>
+          <label class="param-ctrl">
+            <div class="param-ctrl-top"><span>Learning rate η</span><span class="param-val" id="s1-val-eta">0.10</span></div>
+            <input id="s1-in-eta" type="range" min="0.01" max="0.60" step="0.01" value="0.10">
+          </label>
+        </div>
+        <p class="stage-note" id="s1-stability-note" style="margin-top:2px;"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= SLIDE 2: TWO-LAYER NN ======================= -->
+  <section id="panel-nn" role="tabpanel" aria-labelledby="tab-nn" hidden>
+    <div class="hero-bar">
+      <div class="hero-left">
+        <h1>Backpropagation (2): Two-Layer Sigmoid Network &amp; Chain Rule</h1>
+        <p>Follow forward activations, click individual chain-rule factors, watch sigmoid saturation shrink gradients, and train multiple epochs.</p>
+      </div>
+      <div class="formula-strip">
+        <div class="formula-pill fwd">
+          <math><mi>σ</mi><mo>(</mo><mi>z</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup></mrow></mfrac></math>
+        </div>
+        <div class="formula-pill bwd">
+          <math><mi>σ</mi><mo>′</mo><mo>(</mo><mi>z</mi><mo>)</mo><mo>=</mo><mi>a</mi><mo>(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo>)</mo></math>
+        </div>
+        <div class="formula-pill">
+          <math><mi>ℓ</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mrow><mo>(</mo><msup><mi>a</mi><mn>2</mn></msup><mo>−</mo><mi>y</mi><mo>)</mo></mrow><mn>2</mn></msup></math>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase-track" id="s2-phases">
+      <button class="phase-pill" data-phase="setup" data-jump-s2="0" type="button"><span class="phase-dot"></span>1. Parameters &amp; Input</button>
+      <button class="phase-pill" data-phase="forward" data-jump-s2="1" type="button"><span class="phase-dot"></span>2. Forward Pass (z¹ → a¹ → z² → ŷ → ℓ)</button>
+      <button class="phase-pill" data-phase="backward" data-jump-s2="6" type="button"><span class="phase-dot"></span>3. Backprop Chain Rule</button>
+      <button class="phase-pill" data-phase="update" data-jump-s2="11" type="button"><span class="phase-dot"></span>4. Update All 4 Params &amp; Verify</button>
+    </div>
+
+    <!-- Main 6-node Architecture Card -->
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-header">
+        <h2 class="card-title">2-Layer Scalar Computation Graph <span style="color:var(--muted);font-weight:500;font-size:0.86rem">(click any node or parameter pill)</span></h2>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge badge-brand tabular" id="s2-epoch-badge">Epoch 1</span>
+          <button class="btn btn-sm" id="s2-train-step" type="button">Apply Update → Next Epoch</button>
+          <button class="btn btn-sm btn-ghost" id="s2-train-20" type="button">Train +20 Epochs</button>
+          <button class="btn btn-sm btn-ghost" id="s2-reset-all" type="button">Reset Slide 20 Defaults</button>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="s2-graph" viewBox="0 0 960 250" role="img" aria-label="Two-layer neural network computation graph"></svg>
+      </div>
+
+      <!-- Interactive Chain-Rule Dominoes -->
+      <div class="chain-row" aria-label="Interactive chain rule factors">
+        <span style="font-size:0.84rem;font-weight:700;color:var(--muted);margin-right:4px;">Output Weight Chain Rule:</span>
+        <math><mfrac><mrow><mo>∂</mo><mi>ℓ</mi></mrow><mrow><mo>∂</mo><msup><mi>w</mi><mn>2</mn></msup></mrow></mfrac><mo>=</mo></math>
+        <button class="factor-btn" id="s2-f1" data-jump-s2="6" aria-pressed="false" type="button">
+          <math><mfrac><mrow><mo>∂</mo><mi>ℓ</mi></mrow><mrow><mo>∂</mo><msup><mi>a</mi><mn>2</mn></msup></mrow></mfrac></math>
+          <span class="factor-val" id="s2-fv1">?</span>
+        </button>
+        <span style="font-weight:700;color:var(--muted)">×</span>
+        <button class="factor-btn" id="s2-f2" data-jump-s2="7" aria-pressed="false" type="button">
+          <math><mfrac><mrow><mo>∂</mo><msup><mi>a</mi><mn>2</mn></msup></mrow><mrow><mo>∂</mo><msup><mi>z</mi><mn>2</mn></msup></mrow></mfrac></math>
+          <span class="factor-val" id="s2-fv2">?</span>
+        </button>
+        <span style="font-weight:700;color:var(--muted)">×</span>
+        <button class="factor-btn" id="s2-f3" data-jump-s2="8" aria-pressed="false" type="button">
+          <math><mfrac><mrow><mo>∂</mo><msup><mi>z</mi><mn>2</mn></msup></mrow><mrow><mo>∂</mo><msup><mi>w</mi><mn>2</mn></msup></mrow></mfrac></math>
+          <span class="factor-val" id="s2-fv3">?</span>
+        </button>
+        <span style="font-weight:700;color:var(--muted)">=</span>
+        <button class="factor-btn" id="s2-fp" data-jump-s2="9" aria-pressed="false" type="button">
+          <span style="font-size:0.75rem;color:var(--muted);font-weight:700">∇w²</span>
+          <span class="factor-val" id="s2-fvp">?</span>
+        </button>
+
+        <div style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:0.84rem;" class="tabular" id="s2-loss-pill"></div>
+      </div>
+
+      <div class="stage-box" id="s2-stage-box" data-phase="setup">
+        <div class="stage-meta">
+          <span class="badge badge-brand" id="s2-phase-badge">Setup</span>
+          <span class="tabular" id="s2-step-counter" style="font-size:0.82rem;color:var(--muted)">Step 1 / 13</span>
+        </div>
+        <h3 class="stage-title" id="s2-step-title"></h3>
+        <div class="eq-display tabular" id="s2-eq"></div>
+        <p class="stage-note" id="s2-detail"></p>
+      </div>
+
+      <div class="transport">
+        <div class="transport-left">
+          <button class="btn" id="s2-prev" type="button">← Prev</button>
+          <button class="btn btn-primary" id="s2-next" type="button">Next →</button>
+          <button class="btn btn-play" id="s2-play" type="button">▶ Play</button>
+          <button class="btn btn-ghost" id="s2-restart" type="button">Step 1</button>
+        </div>
+        <div class="step-slider-row">
+          <input id="s2-range" type="range" min="0" max="12" step="1" value="0" aria-label="NN step slider">
+          <span class="tabular" id="s2-range-out" style="font-size:0.82rem;min-width:52px;text-align:right">1/13</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Row: Sigmoid Saturation + Training Parameters & History -->
+    <div class="grid-2-eq">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Sigmoid <math><mi>σ</mi><mo>(</mo><mi>z</mi><mo>)</mo></math> &amp; Derivative <math><mi>σ</mi><mo>′</mo><mo>(</mo><mi>z</mi><mo>)</mo></math></h2>
+          <span class="badge badge-fwd">Max σ′(0) = 0.25</span>
+        </div>
+        <div class="svg-wrap">
+          <svg id="s2-sigmoid-svg" viewBox="0 0 520 205" role="img" aria-label="Sigmoid curve and derivative showing current hidden and output layers"></svg>
+        </div>
+        <p class="stage-note">Because <math><mi>σ</mi><mo>′</mo><mo>(</mo><mi>z</mi><mo>)</mo><mo>≤</mo><mn>0.25</mn></math>, multiplying derivatives backwards through multiple layers shrinks early-layer gradients (the <strong>vanishing gradient</strong> effect).</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Network Parameters &amp; Epoch Loss</h2>
+          <span class="badge badge-upd tabular" id="s2-drop-badge">−0.00%</span>
+        </div>
+        <div class="param-grid">
+          <label class="param-ctrl"><div class="param-ctrl-top"><span>w¹</span><span class="param-val" id="s2-vw1">0.50</span></div><input id="s2-iw1" type="range" min="-3" max="3" step="0.1" value="0.5"></label>
+          <label class="param-ctrl"><div class="param-ctrl-top"><span>b¹</span><span class="param-val" id="s2-vb1">0.00</span></div><input id="s2-ib1" type="range" min="-2" max="2" step="0.1" value="0"></label>
+          <label class="param-ctrl"><div class="param-ctrl-top"><span>w²</span><span class="param-val" id="s2-vw2">-1.00</span></div><input id="s2-iw2" type="range" min="-3" max="3" step="0.1" value="-1"></label>
+          <label class="param-ctrl"><div class="param-ctrl-top"><span>b²</span><span class="param-val" id="s2-vb2">0.00</span></div><input id="s2-ib2" type="range" min="-2" max="2" step="0.1" value="0"></label>
+          <label class="param-ctrl"><div class="param-ctrl-top"><span>Learning rate η</span><span class="param-val" id="s2-veta">0.10</span></div><input id="s2-ieta" type="range" min="0.05" max="1.5" step="0.05" value="0.1"></label>
+          <label class="param-ctrl"><div class="param-ctrl-top"><span>Input x / Target y</span><span class="param-val" id="s2-vxy">2, 1</span></div>
+            <div style="display:flex;gap:6px;"><input id="s2-ix" type="number" step="0.5" value="2" style="width:50%;padding:4px 6px;border-radius:6px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink)" aria-label="x"><input id="s2-iy" type="number" step="0.1" min="0" max="1" value="1" style="width:50%;padding:4px 6px;border-radius:6px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink)" aria-label="y"></div>
+          </label>
+        </div>
+        <div class="svg-wrap" style="margin-top:4px;">
+          <svg id="s2-loss-svg" viewBox="0 0 520 120" role="img" aria-label="2-layer loss trajectory over epochs"></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= SLIDE 3: PRIVACY BRIDGE ======================= -->
+  <section id="panel-priv" role="tabpanel" aria-labelledby="tab-priv" hidden>
+    <div class="hero-bar">
+      <div class="hero-left">
+        <h1>COE 526 Connection: How Gradients Leak Records &amp; How DP-SGD Protects Them</h1>
+        <p>Connecting Lecture 11 Slides 19–20 (Backpropagation) to Slides 44–52 (Gradient Leakage) and Slides 63–64 (Clip &amp; Noise).</p>
+      </div>
+      <div class="formula-strip">
+        <div class="formula-pill bwd">
+          <math><mi>g</mi><mo>=</mo><mo>(</mo><mi>p</mi><mo>−</mo><mi>y</mi><mo>)</mo><mo>[</mo><mi>h</mi><mo>,</mo><mn>1</mn><mo>]</mo></math>
+        </div>
+        <div class="formula-pill upd">
+          <math><mover><mi>g</mi><mo>~</mo></mover><mo>=</mo><mtext>clip</mtext><mo>(</mo><mi>g</mi><mo>,</mo><mi>C</mi><mo>)</mo><mo>+</mo><mi>𝒩</mi><mo>(</mo><mn>0</mn><mo>,</mo><msup><mi>σ</mi><mn>2</mn></msup><msup><mi>C</mi><mn>2</mn></msup><mi>I</mi><mo>)</mo></math>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2-eq" style="margin-bottom:18px;">
+      <!-- Left: Analytical Gradient Inversion Attack -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">1. Unprotected Gradient = Exact Record Leakage</h2>
+          <span class="badge badge-danger">No DP · θ = 0</span>
+        </div>
+        <p class="stage-note" style="margin:0;">In a logistic head starting at weights <strong>θ = (0, 0)</strong>, prediction is <strong>p = σ(0) = 0.5</strong> regardless of input <em>h</em>. When a hospital uploads an unclipped gradient vector <strong>[gₕ, g_bias]</strong>:</p>
+
+        <div class="param-grid">
+          <label class="param-ctrl">
+            <div class="param-ctrl-top"><span>Hospital's Secret Feature h</span><span class="param-val" id="p3-vh">3.4</span></div>
+            <input id="p3-ih" type="range" min="-5" max="5" step="0.2" value="3.4">
+          </label>
+          <div class="param-ctrl">
+            <div class="param-ctrl-top"><span>Hospital's Secret Label y</span><span class="param-val" id="p3-vy">1</span></div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm btn-primary" id="p3-y1" type="button" style="flex:1">y = 1 (Positive)</button>
+              <button class="btn btn-sm" id="p3-y0" type="button" style="flex:1">y = 0 (Negative)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-box" data-phase="backward" style="border-left-color:var(--danger);">
+          <div class="stage-meta">
+            <span class="badge badge-danger">Uploaded Gradient Vector</span>
+            <span class="tabular" style="font-size:0.8rem;color:var(--muted)">p = σ(0) = 0.5</span>
+          </div>
+          <div class="eq-display tabular" id="p3-leak-eq"></div>
+          <p class="stage-note" id="p3-leak-detail"></p>
+        </div>
+      </div>
+
+      <!-- Right: DP-SGD Defense (Clip + Gaussian Noise) -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">2. DP-SGD Defense: Per-Record Clipping + Gaussian Noise</h2>
+          <button class="btn btn-sm btn-primary" id="p3-resample" type="button">🎲 Draw New Noise</button>
+        </div>
+        <p class="stage-note" style="margin:0;">First clamp the per-record gradient vector <strong>g</strong> to L2 norm ≤ <strong>C</strong> (bounding sensitivity), then add calibrated Gaussian noise before releasing or aggregating:</p>
+
+        <div class="param-grid">
+          <label class="param-ctrl">
+            <div class="param-ctrl-top"><span>Clipping Bound C</span><span class="param-val" id="p3-vc">1.0</span></div>
+            <input id="p3-ic" type="range" min="0.2" max="3.0" step="0.1" value="1.0">
+          </label>
+          <label class="param-ctrl">
+            <div class="param-ctrl-top"><span>Noise Multiplier σ_DP</span><span class="param-val" id="p3-vs">1.5</span></div>
+            <input id="p3-is" type="range" min="0" max="4.0" step="0.1" value="1.5">
+          </label>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="p3-dp-svg" viewBox="0 0 500 160" role="img" aria-label="Comparison of raw, clipped, and DP-noised gradient norms"></svg>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi"><div class="kpi-lbl">Raw ‖g‖₂</div><div class="kpi-num" id="p3-knorm">1.77</div></div>
+          <div class="kpi"><div class="kpi-lbl">Clipped ‖ḡ‖₂</div><div class="kpi-num" style="color:var(--brand)" id="p3-kclip">1.00</div></div>
+          <div class="kpi"><div class="kpi-lbl">Noise SD (C·σ)</div><div class="kpi-num" style="color:var(--update)" id="p3-ksd">1.50</div></div>
+          <div class="kpi"><div class="kpi-lbl">Attacker Recovery?</div><div class="kpi-num" id="p3-kstatus" style="color:var(--brand)">Blocked</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom: Interactive Concept Checks -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Quick Mastery Check (Test Your Intuition)</h2>
+        <span class="badge badge-brand tabular" id="q-score">0 / 3 checked</span>
+      </div>
+      <div class="quiz-box" id="p3-quiz"></div>
+    </div>
+  </section>
+
+  <div class="hint-bar">
+    Shortcuts: <kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play/pause · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> switch slide · <kbd>T</kbd> theme · <kbd>P</kbd> projection mode
+  </div>
+
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== Helpers ==================== */
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const f = (x, p = 4) => {
+    if (!Number.isFinite(x)) return '∞';
+    if (Math.abs(x) < 1e-11) return '0';
+    if (Math.abs(x) >= 1e5 || Math.abs(x) < 1e-4) return x.toExponential(2).replace('-', '−');
+    return Number(x.toFixed(p)).toString().replace('-', '−');
+  };
+  const fs = (x, p = 4) => (x >= 0 ? '+' : '') + f(x, p);
+
+  const svgEl = (tag, attrs = {}, text = null) => {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    if (text !== null) el.textContent = text;
+    return el;
+  };
+
+  /* MathML Builders */
+  const mi = s => `<mi>${s}</mi>`;
+  const mn = (v, p = 4) => `<mn>${typeof v === 'string' ? v : f(v, p)}</mn>`;
+  const mo = s => `<mo>${s}</mo>`;
+  const row = s => `<mrow>${s}</mrow>`;
+  const par = s => row(mo('(') + s + mo(')'));
+  const frac = (a, b) => `<mfrac>${row(a)}${row(b)}</mfrac>`;
+  const sup = (a, b) => `<msup>${a}${b}</msup>`;
+  const sub = (a, b) => `<msub>${a}${b}</msub>`;
+  const yh = '<mover><mi>y</mi><mo>^</mo></mover>';
+  const partial = (a, b) => frac(mo('∂') + a, mo('∂') + b);
+  const math = s => `<math xmlns="http://www.w3.org/1998/Math/MathML">${row(s)}</math>`;
+  const sigmoid = z => (z >= 0 ? 1 / (1 + Math.exp(-z)) : Math.exp(z) / (1 + Math.exp(z)));
+
+  /* Global Navigation & Theme */
+  let activeTab = 'scalar';
+  let s1Timer = null;
+  let s2Timer = null;
+
+  function stopAutoPlay() {
+    if (s1Timer) { clearInterval(s1Timer); s1Timer = null; }
+    if (s2Timer) { clearInterval(s2Timer); s2Timer = null; }
+    $('s1-play').textContent = '▶ Play';
+    $('s1-play').classList.remove('is-playing');
+    $('s2-play').textContent = '▶ Play';
+    $('s2-play').classList.remove('is-playing');
+  }
+
+  function switchTab(tab) {
+    stopAutoPlay();
+    activeTab = tab;
+    document.querySelectorAll('.slide-tab').forEach(b => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    ['scalar', 'nn', 'priv'].forEach(t => { $('panel-' + t).hidden = t !== tab; });
+  }
+
+  document.querySelectorAll('.slide-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+  const rootHtml = document.documentElement;
+  function setTheme(theme) {
+    rootHtml.dataset.theme = theme;
+    $('btn-theme').textContent = theme === 'dark' ? '☀ Light' : '🌙 Dark';
+    try { localStorage.setItem('coe526.bp.theme', theme); } catch {}
+  }
+  const savedTheme = (() => { try { return localStorage.getItem('coe526.bp.theme'); } catch { return null; } })();
+  if (savedTheme === 'dark' || savedTheme === 'light') setTheme(savedTheme);
+  $('btn-theme').addEventListener('click', () => setTheme(rootHtml.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+  $('btn-present').addEventListener('click', () => {
+    rootHtml.classList.toggle('presentation');
+    $('btn-present').classList.toggle('btn-primary', rootHtml.classList.contains('presentation'));
+  });
+
+  /* ==================== SLIDE 1: SCALAR BACKPROP ==================== */
+  const s1 = { x: 2, y: 1, w0: 0, eta: 0.1, iteration: 0, step: 0, maxUpdates: 8 };
+
+  function scalarAt(k) {
+    let w = s1.w0;
+    for (let i = 0; i < k; i++) {
+      const pred = w * s1.x;
+      const g = (pred - s1.y) * s1.x;
+      w = w - s1.eta * g;
+    }
+    const prediction = w * s1.x;
+    const residual = prediction - s1.y;
+    const loss = 0.5 * residual * residual;
+    const gradient = residual * s1.x;
+    const nextW = w - s1.eta * gradient;
+    const nextPrediction = nextW * s1.x;
+    const nextLoss = 0.5 * (nextPrediction - s1.y) ** 2;
+    return { x: s1.x, y: s1.y, eta: s1.eta, w, prediction, residual, loss, gradient, nextW, nextPrediction, nextLoss };
+  }
+
+  function s1PhaseOf(step) {
+    if (step === 0) return ['setup', 'Setup', 'badge-brand'];
+    if (step <= 3) return ['forward', 'Forward Pass', 'badge-fwd'];
+    if (step <= 6) return ['backward', 'Backward Pass', 'badge-bwd'];
+    return ['update', 'Weight Update', 'badge-upd'];
+  }
+
+  function s1Equations(d) {
+    const ww = mi('w'), xx = mi('x'), yy = mi('y'), ell = mi('ℓ');
+    const oldW = sub(ww, mi('old')), newW = sub(ww, mi('new'));
+    const grad = partial(ell, ww);
+    const pct = d.loss > 1e-12 ? ((1 - d.nextLoss / d.loss) * 100) : 0;
+    return [
+      ['Starting Input, Target & Weight', math(xx + mo('=') + mn(d.x) + mo(',') + yy + mo('=') + mn(d.y) + mo(',') + ww + mo('=') + mn(d.w)), 'Begin this iteration using the current weight w and training sample (x, y).'],
+      ['Forward Pass: Compute Prediction', math(yh + mo('=') + ww + xx + mo('=') + mn(d.w) + mo('·') + mn(d.x) + mo('=') + mn(d.prediction)), 'Multiply the input feature x by the weight w to produce prediction ŷ.'],
+      ['Compute Residual (Prediction − Target)', math(mi('r') + mo('=') + yh + mo('−') + yy + mo('=') + mn(d.prediction) + mo('−') + par(mn(d.y)) + mo('=') + mn(d.residual)), 'Negative residual means ŷ is too low; positive means ŷ overshot target y.'],
+      ['Compute Half Squared-Error Loss', math(ell + mo('=') + frac(mn(1), mn(2)) + sup(par(yh + mo('−') + yy), mn(2)) + mo('=') + frac(mn(1), mn(2)) + sup(par(mn(d.residual)), mn(2)) + mo('=') + mn(d.loss, 5)), 'Forward pass ends at the scalar loss ℓ. Now reverse direction to find ∂ℓ/∂w.'],
+      ['Backward Step 1: Loss Derivative', math(partial(ell, yh) + mo('=') + yh + mo('−') + yy + mo('=') + mn(d.residual)), 'How fast does loss change if ŷ increases? Exactly the residual (ŷ − y).'],
+      ['Backward Step 2: Model Derivative', math(partial(yh, ww) + mo('=') + xx + mo('=') + mn(d.x)), 'Holding x fixed, increasing w changes ŷ = wx at rate x.'],
+      ['Chain Rule: Multiply Local Derivatives', math(grad + mo('=') + partial(ell, yh) + mo('·') + partial(yh, ww) + mo('=') + par(mn(d.residual)) + mo('·') + par(mn(d.x)) + mo('=') + mn(d.gradient)), 'The tangent slope on ℓ(w): negative slope pushes w right (+); positive slope pushes w left (−).'],
+      ['Gradient-Descent Update Step', math(newW + mo('=') + oldW + mo('−') + mi('η') + grad + mo('=') + mn(d.w) + mo('−') + mn(d.eta, 3) + par(mn(d.gradient)) + mo('=') + mn(d.nextW)), 'Move opposite the gradient by step size η = ' + f(d.eta, 2) + '.'],
+      ['New Forward Pass Verification', math(sub(yh, mi('new')) + mo('=') + newW + xx + mo('=') + mn(d.nextW) + mo('·') + mn(d.x) + mo('=') + mn(d.nextPrediction)), 'Re-evaluate the model with updated weight w_new.'],
+      ['Check New Loss', math(sub(ell, mi('new')) + mo('=') + mn(d.nextLoss, 5) + mo('  |  ') + mn(d.loss, 5) + mo('→') + mn(d.nextLoss, 5)), (pct >= 0 ? 'Loss decreased by ' + f(pct, 1) + '%.' : 'Overshot! Loss increased because η is too large for x².') + ' Advance to calculate the next update.']
+    ];
+  }
+
+  function renderS1Graph(d) {
+    const svg = $('s1-graph');
+    svg.replaceChildren();
+    const defs = svgEl('defs');
+    [['idle', 'var(--border-strong)'], ['fwd', 'var(--forward)'], ['bwd', 'var(--backward)'], ['upd', 'var(--update)']].forEach(([k, c]) => {
+      const m = svgEl('marker', { id: 's1-mk-' + k, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+      m.append(svgEl('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: c }));
+      defs.append(m);
+    });
+    svg.append(defs);
+
+    const step = s1.step;
+    const [phase] = s1PhaseOf(step);
+    const nPos = [{ x: 100, y: 102 }, { x: 320, y: 102 }, { x: 540, y: 102 }];
+    const back = step >= 4 && step <= 6;
+    const e1Fwd = [1, 8].includes(step), e1Bwd = [5, 6].includes(step);
+    const e2Fwd = [2, 3, 9].includes(step), e2Bwd = [4, 6].includes(step);
+
+    const drawEdge = (a, b, state, reverse = false) => {
+      const p1 = reverse ? b : a, p2 = reverse ? a : b;
+      const r = 37;
+      const cls = state === 'fwd' ? 'is-fwd' : state === 'bwd' ? 'is-bwd' : state === 'upd' ? 'is-upd' : '';
+      const mk = state === 'fwd' ? 'fwd' : state === 'bwd' ? 'bwd' : state === 'upd' ? 'upd' : 'idle';
+      svg.append(svgEl('line', {
+        x1: p1.x + (reverse ? -r : r), y1: p1.y,
+        x2: p2.x + (reverse ? r + 5 : -(r + 5)), y2: p2.y,
+        class: 'cg-edge ' + cls, 'marker-end': 'url(#s1-mk-' + mk + ')'
+      }));
+    };
+
+    drawEdge(nPos[0], nPos[1], e1Fwd ? 'fwd' : e1Bwd ? 'bwd' : 'idle', back && e1Bwd);
+    drawEdge(nPos[1], nPos[2], e2Fwd ? 'fwd' : e2Bwd ? 'bwd' : 'idle', back && e2Bwd);
+
+    // Gradient annotations above returning arrows
+    if (step >= 5 && step <= 6) {
+      svg.append(svgEl('text', { x: 210, y: 84, 'text-anchor': 'middle', class: 'cg-grad-tag' }, '∂ŷ/∂w = ' + f(d.x, 2)));
+    }
+    if ([4, 6].includes(step)) {
+      svg.append(svgEl('text', { x: 430, y: 84, 'text-anchor': 'middle', class: 'cg-grad-tag' }, '∂ℓ/∂ŷ = ' + f(d.residual, 3)));
+    }
+
+    // Weight pill above edge 1
+    const wAct = [0, 5, 6, 7].includes(step);
+    const pg = svgEl('g', { class: 'cg-param-pill' + (step === 7 ? ' is-active' : wAct ? ' is-bwd' : ''), 'data-jump-s1': 7 });
+    const wText = (step >= 7 ? 'w_new = ' : 'w = ') + f(step >= 7 ? d.nextW : d.w, 4);
+    pg.append(svgEl('rect', { x: 140, y: 18, width: 140, height: 30, rx: 9 }));
+    pg.append(svgEl('text', { x: 210, y: 37, 'text-anchor': 'middle' }, wText));
+    pg.append(svgEl('line', { x1: 210, y1: 48, x2: 210, y2: 96, stroke: wAct ? 'var(--update)' : 'var(--border-strong)', 'stroke-dasharray': '3 3', 'stroke-width': 1.5 }));
+    svg.append(pg);
+
+    // Target badge below loss
+    svg.append(svgEl('text', { x: 540, y: 162, 'text-anchor': 'middle', class: 'cg-label' }, 'target y = ' + f(d.y, 2)));
+
+    const drawNode = (pos, lbl, val, jump, activePhase) => {
+      const g = svgEl('g', { class: 'cg-node' + (activePhase ? ' phase-' + activePhase : ''), 'data-jump-s1': jump });
+      g.append(svgEl('circle', { cx: pos.x, cy: pos.y, r: 35 }));
+      g.append(svgEl('text', { x: pos.x, y: pos.y - 7, 'text-anchor': 'middle', class: 'cg-label' }, lbl));
+      g.append(svgEl('text', { x: pos.x, y: pos.y + 13, 'text-anchor': 'middle', class: 'cg-val' }, val));
+      svg.append(g);
+    };
+
+    const yShow = step >= 8 ? d.nextPrediction : (step >= 1 ? d.prediction : null);
+    const lShow = step >= 9 ? d.nextLoss : (step >= 3 ? d.loss : null);
+    drawNode(nPos[0], 'Input x', f(d.x, 2), 0, [0, 5, 6].includes(step) ? phase : '');
+    drawNode(nPos[1], 'Pred ŷ', yShow === null ? '?' : f(yShow, 3), step >= 7 ? 8 : 1, [1, 2, 4, 5, 8].includes(step) ? phase : '');
+    drawNode(nPos[2], 'Loss ℓ', lShow === null ? '?' : f(lShow, 4), step >= 7 ? 9 : 3, [3, 4, 6, 9].includes(step) ? phase : '');
+  }
+
+  function renderS1Landscape(d) {
+    const svg = $('s1-landscape');
+    svg.replaceChildren();
+    const W = 500, H = 250, m = { l: 50, r: 22, t: 20, b: 36 };
+    const xSafe = Math.abs(s1.x) < 0.05 ? 0.5 : s1.x;
+    const wStar = s1.y / xSafe;
+    const traj = [];
+    for (let k = 0; k <= s1.iteration; k++) traj.push(scalarAt(k).w);
+    const wShow = s1.step >= 7 ? d.nextW : d.w;
+    if (s1.step >= 7) traj.push(d.nextW);
+
+    const wMin = Math.min(-0.6, wStar - 0.9, ...traj.filter(Number.isFinite).map(v => Math.max(-5, Math.min(5, v - 0.35))));
+    const wMax = Math.max(1.2, wStar + 0.9, ...traj.filter(Number.isFinite).map(v => Math.min(5, Math.max(-5, v + 0.35))));
+    const lossFn = w => 0.5 * (w * s1.x - s1.y) ** 2;
+    const lMax = Math.max(0.6, lossFn(wMin), lossFn(wMax), d.loss * 1.15);
+
+    const px = w => m.l + ((w - wMin) / (wMax - wMin)) * (W - m.l - m.r);
+    const py = l => H - m.b - (Math.min(l, lMax * 1.15) / lMax) * (H - m.t - m.b);
+
+    // Axes & Ticks
+    svg.append(svgEl('line', { x1: m.l, y1: H - m.b, x2: W - m.r, y2: H - m.b, stroke: 'var(--border-strong)', 'stroke-width': 1.2 }));
+    svg.append(svgEl('line', { x1: m.l, y1: m.t, x2: m.l, y2: H - m.b, stroke: 'var(--border-strong)', 'stroke-width': 1.2 }));
+    [0, 0.5, 1].forEach(frac => {
+      const lv = lMax * frac;
+      const yPos = py(lv);
+      if (frac > 0) svg.append(svgEl('line', { x1: m.l, y1: yPos, x2: W - m.r, y2: yPos, stroke: 'var(--border)', 'stroke-width': 1 }));
+      svg.append(svgEl('text', { x: m.l - 7, y: yPos + 4, 'text-anchor': 'end', class: 'cg-label' }, f(lv, 2)));
+    });
+    svg.append(svgEl('text', { x: px(wMin) + 4, y: H - m.b + 14, 'text-anchor': 'start', class: 'cg-label' }, f(wMin, 2)));
+    svg.append(svgEl('text', { x: px(wStar), y: H - m.b + 14, 'text-anchor': 'middle', class: 'cg-label', fill: 'var(--brand)' }, f(wStar, 2)));
+    svg.append(svgEl('text', { x: px(wMax) - 4, y: H - m.b + 14, 'text-anchor': 'end', class: 'cg-label' }, f(wMax, 2)));
+    svg.append(svgEl('line', { x1: px(wStar), y1: m.t, x2: px(wStar), y2: H - m.b, stroke: 'var(--brand)', 'stroke-dasharray': '4 4', 'stroke-width': 1.2 }));
+    svg.append(svgEl('text', { x: px(wStar), y: m.t + 10, 'text-anchor': 'middle', class: 'cg-label', fill: 'var(--brand)' }, 'w*'));
+    svg.append(svgEl('text', { x: (m.l + W - m.r) / 2, y: H - 5, 'text-anchor': 'middle', class: 'cg-label' }, 'Weight w'));
+    svg.append(svgEl('text', { x: 14, y: (m.t + H - m.b) / 2, transform: `rotate(-90 14 ${(m.t + H - m.b) / 2})`, 'text-anchor': 'middle', class: 'cg-label' }, 'ℓ(w)'));
+
+    // Curve + soft area
+    const pts = [];
+    for (let i = 0; i <= 80; i++) {
+      const w = wMin + (i / 80) * (wMax - wMin);
+      pts.push(`${i === 0 ? 'M' : 'L'} ${px(w).toFixed(1)} ${py(lossFn(w)).toFixed(1)}`);
+    }
+    svg.append(svgEl('path', { d: `${pts.join(' ')} L ${px(wMax).toFixed(1)} ${(H - m.b).toFixed(1)} L ${px(wMin).toFixed(1)} ${(H - m.b).toFixed(1)} Z`, fill: 'var(--forward-soft)', stroke: 'none' }));
+    svg.append(svgEl('path', { d: pts.join(' '), fill: 'none', stroke: 'var(--forward)', 'stroke-width': 2.5 }));
+
+    // Tangent line at current w (during backward/update)
+    if (s1.step >= 4 && Number.isFinite(d.w) && Math.abs(d.w) <= 10) {
+      const dw = (wMax - wMin) * 0.22;
+      const wA = d.w - dw, wB = d.w + dw;
+      const lA = d.loss + d.gradient * (-dw), lB = d.loss + d.gradient * dw;
+      svg.append(svgEl('line', { x1: px(wA), y1: py(lA), x2: px(wB), y2: py(lB), stroke: 'var(--backward)', 'stroke-width': 2.2, 'stroke-dasharray': '5 3' }));
+    }
+
+    // Jump arc from d.w to d.nextW
+    if (s1.step >= 7 && Number.isFinite(d.nextW) && Math.abs(d.nextW) <= 10) {
+      svg.append(svgEl('line', { x1: px(d.w), y1: py(d.loss), x2: px(d.nextW), y2: py(d.nextLoss), stroke: 'var(--update)', 'stroke-width': 2, 'stroke-dasharray': '3 3' }));
+    }
+
+    // Previous trajectory dots
+    for (let k = 0; k < s1.iteration; k++) {
+      const wk = scalarAt(k).w;
+      if (wk >= wMin && wk <= wMax) {
+        svg.append(svgEl('circle', { cx: px(wk), cy: py(lossFn(wk)), r: 3.5, fill: 'var(--muted)' }));
+      }
+    }
+
+    // Active dot
+    const curW = Math.max(wMin, Math.min(wMax, wShow));
+    const curL = s1.step >= 7 ? d.nextLoss : d.loss;
+    svg.append(svgEl('circle', { cx: px(curW), cy: py(curL), r: 6.5, fill: s1.step >= 7 ? 'var(--update)' : 'var(--backward)', stroke: 'var(--surface)', 'stroke-width': 2 }));
+  }
+
+  function renderS1LossCurve() {
+    const svg = $('s1-loss-curve');
+    svg.replaceChildren();
+    const W = 640, H = 205, m = { l: 58, r: 22, t: 18, b: 36 };
+    const last = s1.iteration + (s1.step === 9 ? 1 : 0);
+    const pts = Array.from({ length: last + 1 }, (_, k) => ({ k, l: Math.min(100, scalarAt(k).loss) }));
+    const xMax = Math.max(1, last);
+    const yMax = Math.max(0.05, ...pts.map(p => p.l)) * 1.08;
+    const px = k => m.l + (k / xMax) * (W - m.l - m.r);
+    const py = l => H - m.b - (l / yMax) * (H - m.t - m.b);
+
+    [0, 0.5, 1].forEach(fracTick => {
+      const val = yMax * fracTick;
+      const y = py(val);
+      svg.append(svgEl('line', { x1: m.l, y1: y, x2: W - m.r, y2: y, stroke: 'var(--border)', 'stroke-width': 1 }));
+      svg.append(svgEl('text', { x: m.l - 8, y: y + 4, 'text-anchor': 'end', class: 'cg-label' }, f(val, 2)));
+    });
+    svg.append(svgEl('line', { x1: m.l, y1: m.t, x2: m.l, y2: H - m.b, stroke: 'var(--border-strong)', 'stroke-width': 1.2 }));
+    svg.append(svgEl('text', { x: (m.l + W - m.r) / 2, y: H - 6, 'text-anchor': 'middle', class: 'cg-label' }, 'Weight update index k'));
+
+    if (pts.length > 1) {
+      svg.append(svgEl('path', {
+        d: pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${px(p.k)} ${py(p.l)}`).join(' '),
+        fill: 'none', stroke: 'var(--brand)', 'stroke-width': 2.6
+      }));
+    }
+    pts.forEach((p, i) => {
+      const act = i === pts.length - 1;
+      svg.append(svgEl('circle', { cx: px(p.k), cy: py(p.l), r: act ? 5.5 : 3.5, fill: act ? 'var(--update)' : 'var(--brand)', stroke: 'var(--surface)', 'stroke-width': 1.5 }));
+      if (pts.length <= 10 || act || i === 0) {
+        svg.append(svgEl('text', { x: px(p.k), y: H - m.b + 15, 'text-anchor': 'middle', class: 'cg-label' }, String(p.k)));
+      }
+    });
+    const cur = pts[pts.length - 1];
+    svg.append(svgEl('text', { x: Math.min(W - 45, px(cur.k)), y: Math.max(14, py(cur.l) - 10), 'text-anchor': cur.k === 0 ? 'start' : 'end', class: 'cg-val' }, 'ℓ=' + f(cur.l, 4)));
+  }
+
+  function renderScalar() {
+    const d = scalarAt(s1.iteration);
+    const eqs = s1Equations(d)[s1.step];
+    const [phase, pLabel, pBadge] = s1PhaseOf(s1.step);
+
+    document.querySelectorAll('#s1-phases .phase-pill').forEach(p => { p.dataset.active = String(p.dataset.phase === phase); });
+    const box = $('s1-stage-box');
+    box.dataset.phase = phase;
+    $('s1-phase-badge').className = 'badge ' + pBadge;
+    $('s1-phase-badge').textContent = pLabel;
+    $('s1-iter-badge').textContent = `Update ${s1.iteration + 1} / ${s1.maxUpdates}`;
+    $('s1-step-counter').textContent = `Step ${s1.step + 1} / 10`;
+    $('s1-step-title').textContent = eqs[0];
+    $('s1-eq').innerHTML = eqs[1];
+    $('s1-detail').textContent = eqs[2];
+
+    $('s1-range').value = s1.step;
+    $('s1-range-out').textContent = `${s1.step + 1}/10`;
+    $('s1-prev').disabled = s1.iteration === 0 && s1.step === 0;
+    $('s1-next').disabled = s1.iteration === s1.maxUpdates - 1 && s1.step === 9;
+    $('s1-next').textContent = s1.step === 9 ? (s1.iteration === s1.maxUpdates - 1 ? 'Done ✓' : 'Next Update →') : 'Next →';
+
+    const wStar = Math.abs(s1.x) < 1e-9 ? NaN : s1.y / s1.x;
+    $('s1-slope-badge').textContent = 'slope = ' + f(d.gradient, 3);
+    $('s1-kpi-w').textContent = f(s1.step >= 7 ? d.nextW : d.w, 4);
+    $('s1-kpi-wstar').textContent = Number.isNaN(wStar) ? 'n/a' : f(wStar, 4);
+    $('s1-kpi-loss').textContent = f(s1.step >= 9 ? d.nextLoss : d.loss, 4);
+    $('s1-kpi-step').textContent = fs(-s1.eta * d.gradient, 4);
+
+    // Stability status note
+    const factor = 1 - s1.eta * s1.x * s1.x;
+    const stEl = $('s1-stability-note');
+    if (s1.x === 0) stEl.textContent = 'When x = 0, gradient is 0 (no update occurs).';
+    else if (Math.abs(factor) < 1) stEl.textContent = `Update multiplier (1 − ηx²) = ${f(factor, 3)} (${factor < 0 ? 'alternating sign, converging' : 'monotonic convergence'}).`;
+    else stEl.innerHTML = `<span style="color:var(--danger);font-weight:700">Warning: |1 − ηx²| = ${f(Math.abs(factor), 2)} ≥ 1 — step size η is too large and diverges!</span>`;
+
+    renderS1Graph(d);
+    renderS1Landscape(d);
+    renderS1LossCurve();
+  }
+
+  function stepS1Next() {
+    if (s1.step < 9) s1.step++;
+    else if (s1.iteration < s1.maxUpdates - 1) { s1.iteration++; s1.step = 0; }
+    else stopAutoPlay();
+    renderScalar();
+  }
+
+  $('s1-next').addEventListener('click', stepS1Next);
+  $('s1-prev').addEventListener('click', () => {
+    stopAutoPlay();
+    if (s1.step > 0) s1.step--;
+    else if (s1.iteration > 0) { s1.iteration--; s1.step = 9; }
+    renderScalar();
+  });
+  $('s1-reset-step').addEventListener('click', () => { stopAutoPlay(); s1.iteration = 0; s1.step = 0; renderScalar(); });
+  $('s1-range').addEventListener('input', e => { stopAutoPlay(); s1.step = Number(e.target.value); renderScalar(); });
+  $('s1-run-one').addEventListener('click', () => { stopAutoPlay(); if (s1.iteration < s1.maxUpdates - 1) { s1.iteration++; s1.step = 9; } else { s1.step = 9; } renderScalar(); });
+  $('s1-run-all').addEventListener('click', () => { stopAutoPlay(); s1.iteration = s1.maxUpdates - 1; s1.step = 9; renderScalar(); });
+
+  $('s1-play').addEventListener('click', () => {
+    if (s1Timer) { stopAutoPlay(); return; }
+    $('s1-play').textContent = '⏸ Pause';
+    $('s1-play').classList.add('is-playing');
+    s1Timer = setInterval(stepS1Next, 1200);
+  });
+
+  document.querySelectorAll('[data-jump-s1]').forEach(el => el.addEventListener('click', () => { stopAutoPlay(); s1.step = Number(el.dataset.jumpS1); renderScalar(); }));
+  $('s1-graph').addEventListener('click', e => {
+    const t = e.target.closest('[data-jump-s1]');
+    if (t) { stopAutoPlay(); s1.step = Number(t.dataset.jumpS1); renderScalar(); }
+  });
+
+  const syncS1Inputs = () => {
+    $('s1-in-x').value = s1.x; $('s1-val-x').textContent = f(s1.x, 1);
+    $('s1-in-y').value = s1.y; $('s1-val-y').textContent = f(s1.y, 1);
+    $('s1-in-w0').value = s1.w0; $('s1-val-w0').textContent = f(s1.w0, 2);
+    $('s1-in-eta').value = s1.eta; $('s1-val-eta').textContent = f(s1.eta, 2);
+  };
+  [['s1-in-x', 'x'], ['s1-in-y', 'y'], ['s1-in-w0', 'w0'], ['s1-in-eta', 'eta']].forEach(([id, key]) => {
+    $(id).addEventListener('input', e => { stopAutoPlay(); s1[key] = Number(e.target.value); s1.iteration = 0; s1.step = 0; syncS1Inputs(); renderScalar(); });
+  });
+  const applyS1Preset = (x, y, w0, eta) => { stopAutoPlay(); Object.assign(s1, { x, y, w0, eta, iteration: 0, step: 0 }); syncS1Inputs(); renderScalar(); };
+  $('s1-defaults').addEventListener('click', () => applyS1Preset(2, 1, 0, 0.1));
+  document.querySelectorAll('[data-s1-preset]').forEach(b => b.addEventListener('click', () => {
+    const p = b.dataset.s1Preset;
+    if (p === 'lecture') applyS1Preset(2, 1, 0, 0.1);
+    if (p === 'slow') applyS1Preset(2, 1, 0, 0.03);
+    if (p === 'osc') applyS1Preset(2, 1, 0, 0.42);
+    if (p === 'div') applyS1Preset(2, 1, 0, 0.53);
+  }));
+
+  /* ==================== SLIDE 2: 2-LAYER SIGMOID NN ==================== */
+  const s2 = { params: [0.5, 0, -1, 0], x: 2, y: 1, eta: 0.1, step: 0, epoch: 1, history: [] };
+
+  function evalNN(params) {
+    const [w1, b1, w2, b2] = params;
+    const { x, y, eta } = s2;
+    const z1 = w1 * x + b1, a1 = sigmoid(z1);
+    const z2 = w2 * a1 + b2, a2 = sigmoid(z2);
+    const loss = 0.5 * (a2 - y) ** 2;
+    const dLossDa2 = a2 - y, da2Dz2 = a2 * (1 - a2);
+    const delta2 = dLossDa2 * da2Dz2;
+    const gw2 = delta2 * a1, gb2 = delta2;
+    const da1Dz1 = a1 * (1 - a1);
+    const delta1 = delta2 * w2 * da1Dz1;
+    const gw1 = delta1 * x, gb1 = delta1;
+    const updated = [w1 - eta * gw1, b1 - eta * gb1, w2 - eta * gw2, b2 - eta * gb2];
+    const az1 = updated[0] * x + updated[1], aa1 = sigmoid(az1);
+    const az2 = updated[2] * aa1 + updated[3], aa2 = sigmoid(az2);
+    const nextLoss = 0.5 * (aa2 - y) ** 2;
+    return { x, y, eta, w1, b1, w2, b2, z1, a1, z2, a2, loss, dLossDa2, da2Dz2, delta2, da1Dz1, delta1, gw1, gb1, gw2, gb2, updated, az1, aa1, az2, aa2, nextLoss };
+  }
+
+  function s2PhaseOf(step) {
+    if (step === 0) return ['setup', 'Parameters', 'badge-brand'];
+    if (step <= 5) return ['forward', 'Forward Pass', 'badge-fwd'];
+    if (step <= 10) return ['backward', 'Chain Rule Backprop', 'badge-bwd'];
+    return ['update', 'Parameter Update', 'badge-upd'];
+  }
+
+  function s2Equations(d) {
+    const mi_w = mi('w'), ell = mi('ℓ'), xx = mi('x'), yy = mi('y');
+    const aa1 = sup(mi('a'), mn('1')), aa2 = sup(mi('a'), mn('2'));
+    const zz1 = sup(mi('z'), mn('1')), zz2 = sup(mi('z'), mn('2'));
+    const ww1 = sup(mi_w, mn('1')), ww2 = sup(mi_w, mn('2'));
+    const bb1 = sup(mi('b'), mn('1')), bb2 = sup(mi('b'), mn('2'));
+    const d1 = sup(mi('δ'), mn('1')), d2 = sup(mi('δ'), mn('2'));
+    const dw1 = partial(ell, ww1), dw2 = partial(ell, ww2);
+
+    const updCards = [
+      [ww1, d.w1, d.gw1, d.updated[0]], [bb1, d.b1, d.gb1, d.updated[1]],
+      [ww2, d.w2, d.gw2, d.updated[2]], [bb2, d.b2, d.gb2, d.updated[3]]
+    ].map(([sym, oldV, gV, newV]) => `<div class="upd-chip">${math(sub(sym, mi('new')) + mo('=') + mn(oldV, 3) + mo('−') + mn(d.eta, 2) + par(mn(gV, 5)) + mo('=') + mn(newV, 5))}</div>`).join('');
+
+    return [
+      ['Input & Parameters', math(xx + mo('=') + mn(d.x, 2) + mo(',') + yy + mo('=') + mn(d.y, 2)) + math(ww1 + mo('=') + mn(d.w1, 2) + mo(',') + bb1 + mo('=') + mn(d.b1, 2) + mo(',') + ww2 + mo('=') + mn(d.w2, 2) + mo(',') + bb2 + mo('=') + mn(d.b2, 2)), 'Start at the input. Every backward gradient later depends on these initial parameters.'],
+      ['Hidden Linear Pre-Activation z¹', math(zz1 + mo('=') + ww1 + xx + mo('+') + bb1 + mo('=') + mn(d.w1, 2) + par(mn(d.x, 2)) + mo('+') + mn(d.b1, 2) + mo('=') + mn(d.z1, 5)), 'First layer computes the weighted sum z¹ before applying sigmoid.'],
+      ['Hidden Activation a¹ = σ(z¹)', math(aa1 + mo('=') + mi('σ') + par(zz1) + mo('=') + mi('σ') + par(mn(d.z1, 4)) + mo('=') + mn(d.a1, 6)), 'Sigmoid squashes z¹ into (0, 1), passing a¹ forward as input to layer 2.'],
+      ['Output Linear Pre-Activation z²', math(zz2 + mo('=') + ww2 + aa1 + mo('+') + bb2 + mo('=') + mn(d.w2, 2) + par(mn(d.a1, 5)) + mo('+') + mn(d.b2, 2) + mo('=') + mn(d.z2, 5)), 'Second layer multiplies hidden activation a¹ by w² and adds bias b².'],
+      ['Network Prediction a² = ŷ', math(aa2 + mo('=') + yh + mo('=') + mi('σ') + par(zz2) + mo('=') + mn(d.a2, 6)), 'The forward pass output is a² = ŷ, compared against target y = ' + f(d.y, 2) + '.'],
+      ['Loss Before Update', math(ell + mo('=') + frac(mn(1), mn(2)) + sup(par(aa2 + mo('−') + yy), mn(2)) + mo('=') + mn(d.loss, 6)), 'Forward pass complete! Now reverse from loss ℓ backward through each derivative factor.'],
+      ['Chain Factor 1: Loss Derivative', math(partial(ell, aa2) + mo('=') + aa2 + mo('−') + yy + mo('=') + mn(d.a2, 6) + mo('−') + mn(d.y, 2) + mo('=') + mn(d.dLossDa2, 6)), 'Signal flows backward along ℓ → a². This tells layer 2 which direction reduces loss.'],
+      ['Chain Factor 2: Sigmoid Derivative', math(partial(aa2, zz2) + mo('=') + aa2 + par(mn(1) + mo('−') + aa2) + mo('=') + mn(d.da2Dz2, 6)), 'Look at the Sigmoid plot: if |z²| is large, σ′(z²) gets close to zero!'],
+      ['Chain Factor 3: Local Weight Derivative', math(partial(zz2, ww2) + mo('=') + aa1 + mo('=') + mn(d.a1, 6)), 'In z² = w²a¹ + b², increasing w² scales with incoming hidden activation a¹.'],
+      ['Output Layer Gradients (δ² & ∇w², ∇b²)', math(d2 + mo('=') + partial(ell, aa2) + mo('·') + partial(aa2, zz2) + mo('=') + mn(d.delta2, 6)) + math(dw2 + mo('=') + d2 + aa1 + mo('=') + mn(d.gw2, 6)) + math(partial(ell, bb2) + mo('=') + d2 + mo('=') + mn(d.gb2, 6)), 'Multiply the 3 factors via chain rule to get ∂ℓ/∂w² (and first 2 for ∂ℓ/∂b²).'],
+      ['Backpropagate Through w² & σ′(z¹) to Layer 1', math(d1 + mo('=') + d2 + ww2 + aa1 + par(mn(1) + mo('−') + aa1) + mo('=') + mn(d.delta1, 6)) + math(dw1 + mo('=') + d1 + xx + mo('=') + mn(d.gw1, 6)) + math(partial(ell, bb1) + mo('=') + d1 + mo('=') + mn(d.gb1, 6)), 'Error signal δ² flows back across w², scales by σ′(z¹), and reaches w¹ and b¹.'],
+      ['Update All Four Parameters Simultaneously', `<div class="upd-grid">${updCards}</div>`, 'Apply w_new = w_old − η·∇w using the gradients computed before any weight changed.'],
+      ['Recompute Forward Pass & Confirm Loss Drop', math(sub(yh, mi('new')) + mo('=') + mn(d.aa2, 6)) + math(sub(ell, mi('new')) + mo('=') + mn(d.nextLoss, 6) + mo('  |  ') + mn(d.loss, 6) + mo('→') + mn(d.nextLoss, 6)), 'Loss fell by ' + f((1 - d.nextLoss / (d.loss || 1)) * 100, 2) + '%! Click "Apply Update → Next Epoch" to continue training.']
+    ];
+  }
+
+  function renderS2Graph(d) {
+    const svg = $('s2-graph');
+    svg.replaceChildren();
+    const defs = svgEl('defs');
+    [['idle', 'var(--border-strong)'], ['fwd', 'var(--forward)'], ['bwd', 'var(--backward)'], ['upd', 'var(--update)']].forEach(([k, c]) => {
+      const m = svgEl('marker', { id: 's2-mk-' + k, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+      m.append(svgEl('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: c }));
+      defs.append(m);
+    });
+    svg.append(defs);
+
+    const step = s2.step;
+    const [phase] = s2PhaseOf(step);
+    const xs = [72, 235, 398, 561, 724, 888];
+    const nodes = xs.map(x => ({ x, y: 126 }));
+    const activeNodes = [[0], [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 5], [3, 4], [2, 3], [2, 3, 4, 5], [0, 1, 2, 3], [1, 3], [0, 1, 2, 3, 4, 5]][step];
+    const activeEdges = [[], [0], [1], [2], [3], [4], [4], [3], [2], [2, 3, 4], [0, 1, 2], [], [0, 1, 2, 3, 4]][step];
+    const backward = step >= 6 && step <= 10;
+
+    for (let i = 0; i < 5; i++) {
+      const act = activeEdges.includes(i);
+      const rev = backward && act && step !== 8;
+      const a = rev ? nodes[i + 1] : nodes[i], b = rev ? nodes[i] : nodes[i + 1];
+      const r = 34;
+      const cls = !act ? '' : backward ? 'is-bwd' : 'is-fwd';
+      const mk = !act ? 'idle' : backward ? 'bwd' : 'fwd';
+      svg.append(svgEl('line', {
+        x1: a.x + (rev ? -r : r), y1: a.y,
+        x2: b.x + (rev ? r + 5 : -(r + 5)), y2: b.y,
+        class: 'cg-edge ' + cls, 'marker-end': 'url(#s2-mk-' + mk + ')'
+      }));
+    }
+
+    // Sigmoid edge badges
+    svg.append(svgEl('text', { x: (xs[1] + xs[2]) / 2, y: 108, 'text-anchor': 'middle', class: 'cg-label' }, 'σ(z¹)'));
+    svg.append(svgEl('text', { x: (xs[3] + xs[4]) / 2, y: 108, 'text-anchor': 'middle', class: 'cg-label' }, 'σ(z²)'));
+
+    // Parameter pills + dashed connectors
+    const pShow = step >= 11 ? d.updated : [d.w1, d.b1, d.w2, d.b2];
+    const addParamPill = (cx, cy, tx, ty, label, jump, cls) => {
+      svg.append(svgEl('line', { x1: cx, y1: cy, x2: tx, y2: ty, stroke: cls ? 'var(--update)' : 'var(--border-strong)', 'stroke-dasharray': '3 3', 'stroke-width': 1.4 }));
+      const pg = svgEl('g', { class: 'cg-param-pill ' + cls, 'data-jump-s2': jump });
+      pg.append(svgEl('rect', { x: cx - 54, y: cy - 14, width: 108, height: 28, rx: 8 }));
+      pg.append(svgEl('text', { x: cx, y: cy + 4, 'text-anchor': 'middle' }, label));
+      svg.append(pg);
+    };
+    const w1Act = [0, 1, 10, 11].includes(step), w2Act = [0, 3, 8, 9, 10, 11].includes(step);
+    addParamPill((xs[0] + xs[1]) / 2, 40, (xs[0] + xs[1]) / 2, 122, 'w¹ = ' + f(pShow[0], 3), 10, step === 11 ? 'is-active' : w1Act ? 'is-bwd' : '');
+    addParamPill(xs[1], 210, xs[1], 160, 'b¹ = ' + f(pShow[1], 3), 10, step === 11 ? 'is-active' : w1Act ? 'is-bwd' : '');
+    addParamPill((xs[2] + xs[3]) / 2, 40, (xs[2] + xs[3]) / 2, 122, 'w² = ' + f(pShow[2], 3), 9, step === 11 ? 'is-active' : w2Act ? 'is-bwd' : '');
+    addParamPill(xs[3], 210, xs[3], 160, 'b² = ' + f(pShow[3], 3), 9, step === 11 ? 'is-active' : w2Act ? 'is-bwd' : '');
+
+    // Target label
+    svg.append(svgEl('text', { x: xs[5], y: 190, 'text-anchor': 'middle', class: 'cg-label' }, 'y = ' + f(d.y, 2)));
+
+    // Flow directional hint
+    if (backward) svg.append(svgEl('text', { x: 18, y: 20, class: 'cg-grad-tag' }, '◀ BACKWARD CHAIN RULE PASS'));
+    else if (step === 11) svg.append(svgEl('text', { x: 18, y: 20, class: 'cg-label', fill: 'var(--update)' }, '⚡ UPDATING ALL 4 PARAMETERS'));
+    else svg.append(svgEl('text', { x: 18, y: 20, class: 'cg-label', fill: 'var(--forward)' }, step >= 12 ? '▶ NEW FORWARD VERIFICATION' : '▶ FORWARD PASS'));
+
+    const labels = ['x', 'z¹', 'a¹', 'z²', 'a² = ŷ', 'ℓ'];
+    const vals = step >= 12 ? [d.x, d.az1, d.aa1, d.az2, d.aa2, d.nextLoss] : [d.x, d.z1, d.a1, d.z2, d.a2, d.loss];
+    labels.forEach((lbl, i) => {
+      const act = activeNodes.includes(i);
+      const show = step >= i || step >= 6;
+      const g = svgEl('g', { class: 'cg-node' + (act ? ' phase-' + phase : ''), 'data-jump-s2': i });
+      g.append(svgEl('circle', { cx: nodes[i].x, cy: nodes[i].y, r: 33 }));
+      g.append(svgEl('text', { x: nodes[i].x, y: nodes[i].y - 6, 'text-anchor': 'middle', class: 'cg-label' }, lbl));
+      g.append(svgEl('text', { x: nodes[i].x, y: nodes[i].y + 14, 'text-anchor': 'middle', class: 'cg-val' }, show ? f(vals[i], 3) : '?'));
+      svg.append(g);
+    });
+  }
+
+  function renderS2Sigmoid(d) {
+    const svg = $('s2-sigmoid-svg');
+    svg.replaceChildren();
+    const W = 520, H = 205, m = { l: 44, r: 16, t: 18, b: 32 };
+    const zMin = -4, zMax = 4;
+    const px = z => m.l + ((z - zMin) / (zMax - zMin)) * (W - m.l - m.r);
+    const py = v => H - m.b - v * (H - m.t - m.b);
+
+    [0, 0.25, 0.5, 1].forEach(t => {
+      svg.append(svgEl('line', { x1: m.l, y1: py(t), x2: W - m.r, y2: py(t), stroke: 'var(--border)', 'stroke-width': 1 }));
+      svg.append(svgEl('text', { x: m.l - 6, y: py(t) + 4, 'text-anchor': 'end', class: 'cg-label' }, t.toFixed(2)));
+    });
+    svg.append(svgEl('line', { x1: px(0), y1: m.t, x2: px(0), y2: H - m.b, stroke: 'var(--border-strong)', 'stroke-dasharray': '3 3', 'stroke-width': 1 }));
+    svg.append(svgEl('text', { x: px(0), y: H - 6, 'text-anchor': 'middle', class: 'cg-label' }, 'z = 0'));
+
+    const sPts = [], dPts = [];
+    for (let i = 0; i <= 80; i++) {
+      const z = zMin + (i / 80) * (zMax - zMin);
+      const a = sigmoid(z);
+      sPts.push(`${i === 0 ? 'M' : 'L'} ${px(z).toFixed(1)} ${py(a).toFixed(1)}`);
+      dPts.push(`${i === 0 ? 'M' : 'L'} ${px(z).toFixed(1)} ${py(a * (1 - a)).toFixed(1)}`);
+    }
+    svg.append(svgEl('path', { d: sPts.join(' '), fill: 'none', stroke: 'var(--forward)', 'stroke-width': 2.4 }));
+    svg.append(svgEl('path', { d: dPts.join(' '), fill: 'none', stroke: 'var(--backward)', 'stroke-width': 2.2, 'stroke-dasharray': '5 3' }));
+
+    const plotMarker = (z, a, lbl, color) => {
+      const zc = Math.max(zMin, Math.min(zMax, z));
+      svg.append(svgEl('circle', { cx: px(zc), cy: py(a), r: 5, fill: color, stroke: 'var(--surface)', 'stroke-width': 1.5 }));
+      svg.append(svgEl('circle', { cx: px(zc), cy: py(a * (1 - a)), r: 4.5, fill: 'var(--backward)', stroke: 'var(--surface)', 'stroke-width': 1.5 }));
+      svg.append(svgEl('text', { x: px(zc) + 7, y: py(a) - 6, class: 'cg-val' }, `${lbl}(${f(z, 2)})`));
+    };
+    plotMarker(d.z1, d.a1, 'σ¹', 'var(--forward)');
+    plotMarker(d.z2, d.a2, 'σ²', 'var(--update)');
+    svg.append(svgEl('text', { x: m.l + 8, y: 26, class: 'cg-label', fill: 'var(--forward)' }, '— σ(z)'));
+    svg.append(svgEl('text', { x: m.l + 68, y: 26, class: 'cg-label', fill: 'var(--backward)' }, '- - σ′(z)'));
+  }
+
+  function renderS2LossCurve() {
+    const svg = $('s2-loss-svg');
+    svg.replaceChildren();
+    const W = 520, H = 120, m = { l: 46, r: 16, t: 14, b: 24 };
+    const pts = s2.history.length ? s2.history : [evalNN(s2.params).loss];
+    const xMax = Math.max(1, pts.length - 1);
+    const yMax = Math.max(0.05, ...pts) * 1.1;
+    const px = i => m.l + (i / xMax) * (W - m.l - m.r);
+    const py = l => H - m.b - (l / yMax) * (H - m.t - m.b);
+    svg.append(svgEl('line', { x1: m.l, y1: H - m.b, x2: W - m.r, y2: H - m.b, stroke: 'var(--border-strong)', 'stroke-width': 1 }));
+    svg.append(svgEl('line', { x1: m.l, y1: m.t, x2: m.l, y2: H - m.b, stroke: 'var(--border-strong)', 'stroke-width': 1 }));
+    svg.append(svgEl('text', { x: m.l - 6, y: py(yMax) + 8, 'text-anchor': 'end', class: 'cg-label' }, f(yMax, 2)));
+    svg.append(svgEl('text', { x: m.l - 6, y: H - m.b, 'text-anchor': 'end', class: 'cg-label' }, '0'));
+    if (pts.length > 1) {
+      svg.append(svgEl('path', { d: pts.map((l, i) => `${i === 0 ? 'M' : 'L'} ${px(i)} ${py(l)}`).join(' '), fill: 'none', stroke: 'var(--brand)', 'stroke-width': 2.2 }));
+    }
+    const last = pts[pts.length - 1];
+    svg.append(svgEl('circle', { cx: px(pts.length - 1), cy: py(last), r: 4.5, fill: 'var(--update)' }));
+    svg.append(svgEl('text', { x: W - m.r - 4, y: 20, 'text-anchor': 'end', class: 'cg-val' }, `Epoch ${pts.length}: ℓ = ${f(last, 5)}`));
+  }
+
+  function renderNN() {
+    const d = evalNN(s2.params);
+    if (s2.history.length === 0) s2.history = [d.loss];
+    const eq = s2Equations(d)[s2.step];
+    const [phase, pLabel, pBadge] = s2PhaseOf(s2.step);
+
+    document.querySelectorAll('#s2-phases .phase-pill').forEach(p => { p.dataset.active = String(p.dataset.phase === phase); });
+    $('s2-stage-box').dataset.phase = phase;
+    $('s2-phase-badge').className = 'badge ' + pBadge;
+    $('s2-phase-badge').textContent = pLabel;
+    $('s2-epoch-badge').textContent = 'Epoch ' + s2.epoch;
+    $('s2-step-counter').textContent = `Step ${s2.step + 1} / 13`;
+    $('s2-step-title').textContent = eq[0];
+    $('s2-eq').innerHTML = eq[1];
+    $('s2-detail').textContent = eq[2];
+    $('s2-range').value = s2.step;
+    $('s2-range-out').textContent = `${s2.step + 1}/13`;
+    $('s2-prev').disabled = s2.step === 0;
+    $('s2-next').disabled = s2.step === 12;
+
+    [['s2-f1', 's2-fv1', 6, d.dLossDa2], ['s2-f2', 's2-fv2', 7, d.da2Dz2], ['s2-f3', 's2-fv3', 8, d.a1], ['s2-fp', 's2-fvp', 9, d.gw2]].forEach(([bid, vid, th, val]) => {
+      $(bid).setAttribute('aria-pressed', String(s2.step === th));
+      $(vid).textContent = s2.step >= th ? f(val, 4) : '?';
+    });
+
+    const dropPct = d.loss > 1e-12 ? (1 - d.nextLoss / d.loss) * 100 : 0;
+    $('s2-drop-badge').textContent = (dropPct >= 0 ? '−' : '+') + f(Math.abs(dropPct), 2) + '% step drop';
+    $('s2-loss-pill').innerHTML = s2.step >= 12 ? `<span>Before: <b>${f(d.loss, 5)}</b></span><span style="color:var(--brand)">After: <b>${f(d.nextLoss, 5)}</b> (−${f(dropPct, 2)}%)</span>` : '';
+
+    renderS2Graph(d);
+    renderS2Sigmoid(d);
+    renderS2LossCurve();
+  }
+
+  function stepS2Next() {
+    if (s2.step < 12) s2.step++;
+    else stopAutoPlay();
+    renderNN();
+  }
+
+  $('s2-next').addEventListener('click', stepS2Next);
+  $('s2-prev').addEventListener('click', () => { stopAutoPlay(); if (s2.step > 0) { s2.step--; renderNN(); } });
+  $('s2-restart').addEventListener('click', () => { stopAutoPlay(); s2.step = 0; renderNN(); });
+  $('s2-range').addEventListener('input', e => { stopAutoPlay(); s2.step = Number(e.target.value); renderNN(); });
+
+  $('s2-play').addEventListener('click', () => {
+    if (s2Timer) { stopAutoPlay(); return; }
+    $('s2-play').textContent = '⏸ Pause';
+    $('s2-play').classList.add('is-playing');
+    s2Timer = setInterval(stepS2Next, 1250);
+  });
+
+  const syncS2Controls = () => {
+    [['s2-iw1', 's2-vw1', s2.params[0]], ['s2-ib1', 's2-vb1', s2.params[1]], ['s2-iw2', 's2-vw2', s2.params[2]], ['s2-ib2', 's2-vb2', s2.params[3]], ['s2-ieta', 's2-veta', s2.eta]].forEach(([iid, vid, v]) => {
+      $(iid).value = v; $(vid).textContent = f(v, 2);
+    });
+    $('s2-ix').value = s2.x; $('s2-iy').value = s2.y;
+    $('s2-vxy').textContent = `${f(s2.x, 1)}, ${f(s2.y, 1)}`;
+  };
+
+  $('s2-train-step').addEventListener('click', () => {
+    stopAutoPlay();
+    const d = evalNN(s2.params);
+    s2.params = d.updated;
+    s2.epoch++;
+    s2.history.push(d.nextLoss);
+    syncS2Controls();
+    renderNN();
+  });
+
+  $('s2-train-20').addEventListener('click', () => {
+    stopAutoPlay();
+    for (let i = 0; i < 20; i++) {
+      const d = evalNN(s2.params);
+      s2.params = d.updated;
+      s2.epoch++;
+      s2.history.push(d.nextLoss);
+    }
+    syncS2Controls();
+    renderNN();
+  });
+
+  $('s2-reset-all').addEventListener('click', () => {
+    stopAutoPlay();
+    Object.assign(s2, { params: [0.5, 0, -1, 0], x: 2, y: 1, eta: 0.1, step: 0, epoch: 1, history: [] });
+    syncS2Controls();
+    renderNN();
+  });
+
+  [['s2-iw1', 0], ['s2-ib1', 1], ['s2-iw2', 2], ['s2-ib2', 3]].forEach(([id, idx]) => {
+    $(id).addEventListener('input', e => {
+      stopAutoPlay();
+      s2.params[idx] = Number(e.target.value);
+      s2.epoch = 1; s2.history = [];
+      syncS2Controls(); renderNN();
+    });
+  });
+  $('s2-ieta').addEventListener('input', e => { s2.eta = Number(e.target.value); syncS2Controls(); renderNN(); });
+  $('s2-ix').addEventListener('input', e => { s2.x = Number(e.target.value) || 0; s2.epoch = 1; s2.history = []; syncS2Controls(); renderNN(); });
+  $('s2-iy').addEventListener('input', e => { s2.y = Math.max(0, Math.min(1, Number(e.target.value) || 0)); s2.epoch = 1; s2.history = []; syncS2Controls(); renderNN(); });
+
+  document.querySelectorAll('[data-jump-s2]').forEach(el => el.addEventListener('click', () => { stopAutoPlay(); s2.step = Number(el.dataset.jumpS2); renderNN(); }));
+  $('s2-graph').addEventListener('click', e => {
+    const t = e.target.closest('[data-jump-s2]');
+    if (t) { stopAutoPlay(); s2.step = Number(t.dataset.jumpS2); renderNN(); }
+  });
+
+  /* ==================== SLIDE 3: PRIVACY BRIDGE & QUIZ ==================== */
+  const p3 = { h: 3.4, y: 1, C: 1.0, sigma: 1.5, n1: 0.65, n2: -0.45 };
+
+  const drawNormal = () => {
+    const u1 = Math.max(1e-9, Math.random()), u2 = Math.random();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+
+  function renderPrivacy() {
+    const p = 0.5; // sigma(0)
+    const gx = (p - p3.y) * p3.h;
+    const gbias = (p - p3.y) * 1;
+    const recY = 0.5 - gbias;
+    const recH = gx / gbias;
+
+    $('p3-vh').textContent = f(p3.h, 1);
+    $('p3-vy').textContent = String(p3.y);
+    $('p3-y1').classList.toggle('btn-primary', p3.y === 1);
+    $('p3-y0').classList.toggle('btn-primary', p3.y === 0);
+    $('p3-vc').textContent = f(p3.C, 1);
+    $('p3-vs').textContent = f(p3.sigma, 1);
+
+    $('p3-leak-eq').innerHTML =
+      `<span class="formula-pill bwd">${math(sub(mi('g'), mi('h')) + mo('=') + mn(gx, 3) + mo('  |  ') + sub(mi('g'), mi('bias')) + mo('=') + mn(gbias, 2))}</span>` +
+      `<span class="formula-pill">${math(sub(mi('y'), mi('leaked')) + mo('=') + mn(0.5) + mo('−') + par(mn(gbias, 2)) + mo('=') + mn(recY, 0))}</span>` +
+      `<span class="formula-pill">${math(sub(mi('h'), mi('leaked')) + mo('=') + frac(sub(mi('g'), mi('h')), sub(mi('g'), mi('bias'))) + mo('=') + mn(recH, 2))}</span>`;
+    $('p3-leak-detail').innerHTML = `Zero raw text left the hospital—yet inspecting the single bias gradient sign (<strong style="color:var(--danger)">${f(gbias, 1)}</strong>) and dividing recovers <strong>y = ${recY}</strong> and exact input <strong>h = ${f(recH, 1)}</strong>!`;
+
+    // DP-SGD Clip + Noise
+    const rawNorm = Math.hypot(gx, gbias);
+    const scale = Math.max(1, rawNorm / p3.C);
+    const cgx = gx / scale, cgb = gbias / scale;
+    const clipNorm = Math.hypot(cgx, cgb);
+    const sd = p3.C * p3.sigma;
+    const ngx = cgx + p3.n1 * sd, ngb = cgb + p3.n2 * sd;
+    const noisyNorm = Math.hypot(ngx, ngb);
+
+    $('p3-knorm').textContent = f(rawNorm, 3);
+    $('p3-kclip').textContent = f(clipNorm, 3);
+    $('p3-ksd').textContent = f(sd, 3);
+    $('p3-kstatus').textContent = p3.sigma >= 0.4 ? 'Protected (DP)' : p3.sigma === 0 ? 'Exposed!' : 'Weak Noise';
+    $('p3-kstatus').style.color = p3.sigma >= 0.4 ? 'var(--brand)' : 'var(--danger)';
+
+    const svg = $('p3-dp-svg');
+    svg.replaceChildren();
+    const maxW = 340, maxVal = Math.max(rawNorm, noisyNorm, p3.C, 1) * 1.15;
+    const bars = [
+      ['1. Raw Gradient ‖g‖₂', rawNorm, 'var(--danger)'],
+      [`2. Clipped (C=${f(p3.C, 1)}) ‖ḡ‖₂`, clipNorm, 'var(--brand)'],
+      ['3. Clipped + DP Noise', noisyNorm, 'var(--update)']
+    ];
+    bars.forEach(([lbl, val, col], idx) => {
+      const y = 18 + idx * 46;
+      const w = (val / maxVal) * maxW;
+      svg.append(svgEl('text', { x: 10, y: y + 12, class: 'cg-label' }, lbl));
+      svg.append(svgEl('rect', { x: 10, y: y + 18, width: maxW, height: 14, rx: 7, fill: 'var(--border)' }));
+      svg.append(svgEl('rect', { x: 10, y: y + 18, width: Math.max(4, w), height: 14, rx: 7, fill: col }));
+      svg.append(svgEl('text', { x: 365, y: y + 29, class: 'cg-val' }, f(val, 3)));
+    });
+    const cx = 10 + (p3.C / maxVal) * maxW;
+    svg.append(svgEl('line', { x1: cx, y1: 12, x2: cx, y2: 146, stroke: 'var(--brand)', 'stroke-dasharray': '4 3', 'stroke-width': 1.5 }));
+    svg.append(svgEl('text', { x: cx + 4, y: 14, class: 'cg-label', fill: 'var(--brand)' }, 'C'));
+  }
+
+  $('p3-ih').addEventListener('input', e => { p3.h = Number(e.target.value); renderPrivacy(); });
+  $('p3-y1').addEventListener('click', () => { p3.y = 1; renderPrivacy(); });
+  $('p3-y0').addEventListener('click', () => { p3.y = 0; renderPrivacy(); });
+  $('p3-ic').addEventListener('input', e => { p3.C = Number(e.target.value); renderPrivacy(); });
+  $('p3-is').addEventListener('input', e => { p3.sigma = Number(e.target.value); renderPrivacy(); });
+  $('p3-resample').addEventListener('click', () => { p3.n1 = drawNormal(); p3.n2 = drawNormal(); renderPrivacy(); });
+
+  /* Mastery Quiz */
+  const quizData = [
+    {
+      q: '1. In gradient descent w_new = w_old − η·(∂ℓ/∂w), if ∂ℓ/∂w is negative (−2), which way does w move?',
+      opts: ['Left (decreases w)', 'Right (increases w)', 'Stays unchanged'],
+      ans: 1,
+      exp: 'Subtracting a negative gradient (−(η·−2) = +0.2) increases w to move downhill.'
+    },
+    {
+      q: '2. Why does a large |z| shrink gradients flowing through a sigmoid layer?',
+      opts: ['Sigmoid becomes linear at extremes', 'σ′(z) = σ(z)(1 − σ(z)) approaches 0 when σ(z) → 0 or 1', 'Target y changes dynamically'],
+      ans: 1,
+      exp: 'In saturated tails, σ′(z) ≈ 0, damping every downstream chain-rule product.'
+    },
+    {
+      q: '3. In DP-SGD (Lecture 11), why must gradients be clipped to norm C BEFORE adding Gaussian noise?',
+      opts: ['To guarantee exact convergence in 1 step', 'To bound any single record’s sensitivity so noise scale σ·C is calibrated', 'To make ciphertexts smaller'],
+      ans: 1,
+      exp: 'Without per-record L2 clipping, an outlier gradient could have unbounded sensitivity, invalidating the DP bound.'
+    }
+  ];
+  const answered = new Set();
+  const qBox = $('p3-quiz');
+  quizData.forEach((item, qi) => {
+    const card = document.createElement('div');
+    card.className = 'quiz-card';
+    card.innerHTML = `<h4>${item.q}</h4><div class="quiz-opts"></div><div class="quiz-fb" id="qfb-${qi}"></div>`;
+    const optsDiv = card.querySelector('.quiz-opts');
+    item.opts.forEach((txt, oi) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quiz-opt';
+      btn.textContent = txt;
+      btn.addEventListener('click', () => {
+        optsDiv.querySelectorAll('.quiz-opt').forEach(b => b.classList.remove('is-right', 'is-wrong'));
+        const ok = oi === item.ans;
+        btn.classList.add(ok ? 'is-right' : 'is-wrong');
+        $('qfb-' + qi).textContent = (ok ? '✓ Correct: ' : '✗ Try again — Hint: ') + item.exp;
+        $('qfb-' + qi).style.color = ok ? 'var(--brand)' : 'var(--danger)';
+        if (ok) { answered.add(qi); $('q-score').textContent = `${answered.size} / 3 checked`; }
+      });
+      optsDiv.append(btn);
+    });
+    qBox.append(card);
+  });
+
+  /* Keyboard Shortcuts */
+  document.addEventListener('keydown', e => {
+    if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.key === '1') switchTab('scalar');
+    else if (e.key === '2') switchTab('nn');
+    else if (e.key === '3') switchTab('priv');
+    else if (e.key === 't' || e.key === 'T') $('btn-theme').click();
+    else if (e.key === 'p' || e.key === 'P') $('btn-present').click();
+    else if (e.key === ' ') {
+      if (activeTab === 'scalar') { e.preventDefault(); $('s1-play').click(); }
+      else if (activeTab === 'nn') { e.preventDefault(); $('s2-play').click(); }
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (activeTab === 'scalar') $('s1-next').click();
+      else if (activeTab === 'nn') $('s2-next').click();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (activeTab === 'scalar') $('s1-prev').click();
+      else if (activeTab === 'nn') $('s2-prev').click();
+    }
+  });
+
+  /* Initial Render */
+  syncS1Inputs();
+  syncS2Controls();
+  renderScalar();
+  renderNN();
+  renderPrivacy();
+})();
+</script>
+</body>
+</html>
