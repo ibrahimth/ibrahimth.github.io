@@ -61,6 +61,10 @@ export default defineConfig({
           __dirname,
           'COE526_Data_Privacy/COE526-L11-ML-LLM-Privacy.html',
         ),
+        esdDictionaryPrivacy: path.resolve(
+          __dirname,
+          'esd-dictionary/privacy-policy.html',
+        ),
       },
     },
   },
